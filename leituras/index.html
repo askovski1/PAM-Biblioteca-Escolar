@@ -1,16 +1,17 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Leitura online | PAM</title><link rel="stylesheet" href="../css/style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leitura online | PAM</title>
+<link rel="stylesheet" href="../css/style.css">
 <style>
 .reader-wrap{max-width:880px;margin:32px auto;padding:24px}
 .reader-bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .reader-bar a{color:inherit}.reader-tools{display:flex;gap:8px;align-items:center}
 #text{font:19px/1.8 Georgia,serif;white-space:pre-wrap;margin-top:28px}
 #status{padding:14px;border-radius:10px;background:#edf3f7}
-#open-source{display:inline-block;margin:10px 0}
-.reader-title{margin:.25em 0}.reader-meta{opacity:.75}
+#open-source{display:inline-block;margin:10px 0}.reader-title{margin:.25em 0}.reader-meta{opacity:.75}
 @media(max-width:600px){.reader-wrap{margin:8px auto;padding:16px}#text{font-size:17px}}
 </style>
 </head>
@@ -20,43 +21,70 @@
 <p class="eyebrow">BIBLIOTECA ESCOLAR MARIA</p>
 <h1 class="reader-title" id="title">Leitura online</h1>
 <p class="reader-meta" id="author"></p>
-<p id="status" role="status">Carregando o texto…</p>
-<a id="open-source" target="_blank" rel="noopener noreferrer" hidden>Ver no Wikisource ↗</a>
+<p id="status" role="status" aria-live="polite">Preparando a leitura…</p>
+<a id="open-source" target="_blank" rel="noopener noreferrer" hidden></a>
 <article id="text"></article>
 </main>
 <script>
-const params=new URLSearchParams(location.search),book=params.get('obra')||'';
 const works={
-'Dom Casmurro':'Machado de Assis','O Cortiço':'Aluísio Azevedo','Vidas Secas':'Graciliano Ramos',
-'O Alienista':'Machado de Assis','Memórias Póstumas de Brás Cubas':'Machado de Assis','Quincas Borba':'Machado de Assis',
-'O Espelho':'Machado de Assis','O Enfermeiro':'Machado de Assis','Pai Contra Mãe':'Machado de Assis',
-'Teoria do Medalhão':'Machado de Assis','Helena':'Machado de Assis','Iracema':'José de Alencar',
-'Senhora':'José de Alencar','Cinco Minutos':'José de Alencar','O Guarani':'José de Alencar',
-'Ubirajara':'José de Alencar','A Viuvinha':'José de Alencar','Diva':'José de Alencar',
-'Guerra dos Mascates':'José de Alencar','O Mulato':'Aluísio Azevedo','Clara dos Anjos':'Lima Barreto',
-'O Homem que Sabia Javanês':'Lima Barreto','Os Bruzundangas':'Lima Barreto','O Navio Negreiro':'Castro Alves'
+  'Dom Casmurro':'Machado de Assis','O Cortiço':'Aluísio Azevedo','Vidas Secas':'Graciliano Ramos',
+  'O Alienista':'Machado de Assis','Memórias Póstumas de Brás Cubas':'Machado de Assis','Quincas Borba':'Machado de Assis',
+  'Papéis Avulsos':'Machado de Assis','O Espelho':'Machado de Assis','O Enfermeiro':'Machado de Assis','Pai Contra Mãe':'Machado de Assis',
+  'Teoria do Medalhão':'Machado de Assis','Helena':'Machado de Assis','Iracema':'José de Alencar','Senhora':'José de Alencar',
+  'Cinco Minutos':'José de Alencar','O Guarani':'José de Alencar','Ubirajara':'José de Alencar','A Viuvinha':'José de Alencar',
+  'Diva':'José de Alencar','Guerra dos Mascates':'José de Alencar','O Mulato':'Aluísio Azevedo',
+  'Clara dos Anjos':'Lima Barreto','O Homem que Sabia Javanês':'Lima Barreto','Os Bruzundangas':'Lima Barreto','O Navio Negreiro':'Castro Alves'
 };
-const titleEl=document.querySelector('#title'),statusEl=document.querySelector('#status'),textEl=document.querySelector('#text'),sourceEl=document.querySelector('#open-source');
-titleEl.textContent=book||'Leitura online';document.querySelector('#author').textContent=works[book]||'';
-let size=19;document.querySelector('#smaller').onclick=()=>{size=Math.max(14,size-1);textEl.style.fontSize=size+'px'};document.querySelector('#larger').onclick=()=>{size=Math.min(30,size+1);textEl.style.fontSize=size+'px'};
+const params=new URLSearchParams(location.search),book=(params.get('obra')||'').trim();
+const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]+/g,' ').trim();
+const titleEl=document.querySelector('#title'),authorEl=document.querySelector('#author');
+const statusEl=document.querySelector('#status'),textEl=document.querySelector('#text'),sourceEl=document.querySelector('#open-source');
+titleEl.textContent=book||'Leitura online';authorEl.textContent=works[book]||'';
+let size=19;
+document.querySelector('#smaller').onclick=()=>{size=Math.max(14,size-1);textEl.style.fontSize=size+'px'};
+document.querySelector('#larger').onclick=()=>{size=Math.min(30,size+1);textEl.style.fontSize=size+'px'};
+function showFallback(message){
+  statusEl.textContent=message;
+  if(book==='Vidas Secas'){
+    textEl.textContent='A leitura integral desta obra não está disponível nesta demonstração.\n\nVidas Secas, de Graciliano Ramos, acompanha uma família de retirantes no sertão nordestino. A narrativa aborda a seca, a pobreza, a desigualdade e a luta por dignidade. Consulte o exemplar físico da biblioteca para ler a obra completa.';
+    sourceEl.href='https://www.google.com/search?q='+encodeURIComponent('Vidas Secas Graciliano Ramos edição digital biblioteca');
+    sourceEl.textContent='Buscar opções legais de leitura ↗';sourceEl.hidden=false;
+  } else {
+    const query=book+(works[book]?' '+works[book]:'');
+    sourceEl.href='https://pt.wikisource.org/w/index.php?search='+encodeURIComponent(query);
+    sourceEl.textContent='Procurar esta obra no Wikisource ↗';sourceEl.hidden=false;
+    if(!textEl.textContent)textEl.textContent='Você ainda pode abrir a busca da obra na fonte indicada acima.';
+  }
+}
 async function load(){
- if(!book){statusEl.textContent='Escolha uma obra no catálogo para abrir a leitura.';return}
- if(!works[book]){statusEl.textContent='Esta obra não está cadastrada para leitura online.';return}
- const search='https://pt.wikisource.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent('"'+book+'"')+'&srnamespace=0&srlimit=5&format=json&origin=*';
- const searchUrl='https://pt.wikisource.org/w/index.php?search='+encodeURIComponent(book);
- sourceEl.href=searchUrl;sourceEl.hidden=false;sourceEl.textContent='Abrir busca da obra no Wikisource ↗';
+ if(!book){showFallback('Escolha uma obra no catálogo para abrir a leitura.');return}
+ if(!works[book]){showFallback('Esta obra não está cadastrada para leitura online.');return}
+ if(book==='Vidas Secas'){showFallback('Prévia do acervo:');return}
+ const query=book+' '+works[book];
+ const searchUrl='https://pt.wikisource.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(query)+'&srnamespace=0&srlimit=8&format=json&origin=*';
  try{
-   const response=await fetch(search);if(!response.ok)throw Error('Fonte indisponível');
-   const data=await response.json();const results=data.query?.search||[];
-   const exact=results.find(item=>item.title.toLocaleLowerCase('pt-BR')===book.toLocaleLowerCase('pt-BR'));
-   const candidate=exact||results[0];if(!candidate)throw Error('Obra não encontrada');
-   const pageUrl='https://pt.wikisource.org/w/api.php?action=query&prop=extracts&explaintext=1&exsectionformat=plain&titles='+encodeURIComponent(candidate.title)+'&format=json&origin=*';
-   const pageResponse=await fetch(pageUrl);if(!pageResponse.ok)throw Error('Texto indisponível');
-   const pageData=await pageResponse.json();const page=Object.values(pageData.query?.pages||{})[0];const extract=page?.extract||'';
-   if(!extract)throw Error('Texto vazio');
-   textEl.textContent=extract;sourceEl.href='https://pt.wikisource.org/wiki/'+encodeURIComponent(candidate.title.replaceAll(' ','_'));sourceEl.textContent='Fonte: Wikisource ↗';statusEl.textContent='Texto carregado do Wikisource. A leitura abre nesta página.';
- }catch(e){statusEl.textContent='Não consegui carregar o texto automaticamente. Use o link abaixo para abrir a busca no Wikisource.'}
+   const response=await fetch(searchUrl,{headers:{Accept:'application/json'}});
+   if(!response.ok)throw new Error('Fonte indisponível');
+   const data=await response.json(),results=data.query?.search||[];
+   const wanted=normalize(book);
+   const exact=results.find(item=>normalize(item.title)===wanted);
+   const candidate=exact||results.find(item=>normalize(item.title).includes(wanted)||wanted.includes(normalize(item.title)));
+   if(!candidate)throw new Error('Obra não encontrada');
+   const pageUrl='https://pt.wikisource.org/w/api.php?action=query&prop=extracts&explaintext=1&exsectionformat=plain&redirects=1&titles='+encodeURIComponent(candidate.title)+'&format=json&origin=*';
+   const pageResponse=await fetch(pageUrl,{headers:{Accept:'application/json'}});
+   if(!pageResponse.ok)throw new Error('Texto indisponível');
+   const pageData=await pageResponse.json(),page=Object.values(pageData.query?.pages||{})[0],extract=page?.extract?.trim()||'';
+   if(!extract||page?.missing!==undefined)throw new Error('Texto não encontrado');
+   textEl.textContent=extract;
+   sourceEl.href='https://pt.wikisource.org/wiki/'+encodeURIComponent(candidate.title.replaceAll(' ','_'));
+   sourceEl.textContent='Fonte: Wikisource ↗';sourceEl.hidden=false;
+   statusEl.textContent='Texto carregado do Wikisource. A leitura abre nesta página.';
+ }catch(error){
+   showFallback('A fonte de leitura não respondeu agora. Você pode abrir a busca da obra no link abaixo.');
+ }
 }
 load();
 </script>
-</body></html>
+</body>
+</html>
+
