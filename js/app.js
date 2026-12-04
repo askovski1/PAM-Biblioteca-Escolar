@@ -42,7 +42,11 @@ const DIGITAL_CATALOG=[
   {id:'partner-os-bruzundangas',titulo:'Os Bruzundangas',autor:'Lima Barreto',categoria:'Leitura digital',total_exemplares:1,disponiveis:1,onlineOnly:true},
   {id:'partner-navio-negreiro',titulo:'O Navio Negreiro',autor:'Castro Alves',categoria:'Leitura digital',total_exemplares:1,disponiveis:1,onlineOnly:true}
 ];const titleKey=title=>key(title).trim().replace(/\s+/g, ' ').toLowerCase();
-const onlineWorks = new Map(Object.entries(window.PamObras || {}).map(([slug, title]) => [titleKey(title), slug]));
+/* Só estes três títulos têm o texto completo integrado ao leitor desta demonstração. */
+const DEMO_READER_SLUGS = new Set(['dom-casmurro', 'o-cortico', 'vidas-secas']);
+const onlineWorks = new Map(Object.entries(window.PamObras || {})
+  .filter(([slug]) => DEMO_READER_SLUGS.has(slug))
+  .map(([slug, title]) => [titleKey(title), slug]));
 const onlineWork = book => onlineWorks.get(titleKey(book?.titulo)) ?? null;
 Object.assign(INFO,{
   'A Descoberta do Mundo':{cover:'capas/a-descoberta-do-mundo.jpg',publisher:'Editora do acervo digital',pages:'PDF digital',tags:'Crônicas, Literatura brasileira',maxDays:0,summary:'Uma seleção de crônicas em que Clarice Lispector transforma observações do cotidiano em encontros com a imaginação e a vida interior.'},
