@@ -11,13 +11,19 @@
   document.addEventListener('submit',event=>{
     if(event.target.matches('.logout-form')){event.preventDefault();location.href='index.html';}
   },true);
+  const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').replace(/\s+/g,' ').trim();
   document.addEventListener('click',event=>{
     const button=event.target.closest('[data-action="read-online"]');
     if(!button)return;
     const card=button.closest('.book-card-rich');
-    const title=card?.querySelector('.titulo')?.textContent?.trim();
-    const match=Object.entries(window.PamObras||{}).find(([,name])=>name===title);
-    if(match){event.preventDefault();event.stopImmediatePropagation();location.href=`leituras/index.html?obra=${encodeURIComponent(title)}`;}
+    const modal=button.closest('.book-modal');
+    const title=(card?.querySelector('.titulo')?.textContent||modal?.querySelector('.book-modal-top h3')?.textContent||'').trim();
+    const match=Object.values(window.PamObras||{}).find(name=>normalize(name)===normalize(title));
+    if(!match)return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    location.href=`leituras/index.html?obra=${encodeURIComponent(match)}`;
   },true);
 })();
 
+
