@@ -22,7 +22,7 @@
     if(!match)return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    location.href=`leituras/index.html?obra=${encodeURIComponent(match)}&ui=20261204-reader`;
+    location.href=`leituras/reader.html?obra=${encodeURIComponent(match)}&ui=20261204-reader-v2`;
   },true);
 })();
 
