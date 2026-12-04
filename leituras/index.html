@@ -27,60 +27,47 @@
 </main>
 <script>
 const works={
-  'Dom Casmurro':'Machado de Assis','O Cortiço':'Aluísio Azevedo','Vidas Secas':'Graciliano Ramos',
-  'O Alienista':'Machado de Assis','Memórias Póstumas de Brás Cubas':'Machado de Assis','Quincas Borba':'Machado de Assis',
-  'Papéis Avulsos':'Machado de Assis','O Espelho':'Machado de Assis','O Enfermeiro':'Machado de Assis','Pai Contra Mãe':'Machado de Assis',
-  'Teoria do Medalhão':'Machado de Assis','Helena':'Machado de Assis','Iracema':'José de Alencar','Senhora':'José de Alencar',
-  'Cinco Minutos':'José de Alencar','O Guarani':'José de Alencar','Ubirajara':'José de Alencar','A Viuvinha':'José de Alencar',
-  'Diva':'José de Alencar','Guerra dos Mascates':'José de Alencar','O Mulato':'Aluísio Azevedo',
-  'Clara dos Anjos':'Lima Barreto','O Homem que Sabia Javanês':'Lima Barreto','Os Bruzundangas':'Lima Barreto','O Navio Negreiro':'Castro Alves'
+  'Dom Casmurro':{author:'Machado de Assis',file:'dom-casmurro.txt.gz.b64',compressed:true},
+  'O Cortiço':{author:'Aluísio Azevedo',file:'o-cortico.txt.gz.b64',compressed:true},
+  'Vidas Secas':{author:'Graciliano Ramos',file:'vidas-secas.txt.gz.b64',compressed:true}
 };
-const params=new URLSearchParams(location.search),book=(params.get('obra')||'').trim();
-const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]+/g,' ').trim();
+const params=new URLSearchParams(location.search),requested=(params.get('obra')||'').trim();
+const slugTitles={'dom-casmurro':'Dom Casmurro','o-cortico':'O Cortiço','vidas-secas':'Vidas Secas'};
+const book=works[requested]?requested:(slugTitles[requested.toLocaleLowerCase('pt-BR')]||requested);
 const titleEl=document.querySelector('#title'),authorEl=document.querySelector('#author');
 const statusEl=document.querySelector('#status'),textEl=document.querySelector('#text'),sourceEl=document.querySelector('#open-source');
-titleEl.textContent=book||'Leitura online';authorEl.textContent=works[book]||'';
+titleEl.textContent=book||'Leitura online';authorEl.textContent=works[book]?.author||'';
 let size=19;
 document.querySelector('#smaller').onclick=()=>{size=Math.max(14,size-1);textEl.style.fontSize=size+'px'};
 document.querySelector('#larger').onclick=()=>{size=Math.min(30,size+1);textEl.style.fontSize=size+'px'};
 function showFallback(message){
   statusEl.textContent=message;
-  if(book==='Vidas Secas'){
-    textEl.textContent='A leitura integral desta obra não está disponível nesta demonstração.\n\nVidas Secas, de Graciliano Ramos, acompanha uma família de retirantes no sertão nordestino. A narrativa aborda a seca, a pobreza, a desigualdade e a luta por dignidade. Consulte o exemplar físico da biblioteca para ler a obra completa.';
-    sourceEl.href='https://www.google.com/search?q='+encodeURIComponent('Vidas Secas Graciliano Ramos edição digital biblioteca');
-    sourceEl.textContent='Buscar opções legais de leitura ↗';sourceEl.hidden=false;
-  } else {
-    const query=book+(works[book]?' '+works[book]:'');
-    sourceEl.href='https://pt.wikisource.org/w/index.php?search='+encodeURIComponent(query);
-    sourceEl.textContent='Procurar esta obra no Wikisource ↗';sourceEl.hidden=false;
-    if(!textEl.textContent)textEl.textContent='Você ainda pode abrir a busca da obra na fonte indicada acima.';
-  }
+  sourceEl.hidden=true;
+  textEl.textContent='Não foi possível abrir o arquivo desta obra. Atualize a página e tente novamente.';
 }
 async function load(){
  if(!book){showFallback('Escolha uma obra no catálogo para abrir a leitura.');return}
- if(!works[book]){showFallback('Esta obra não está cadastrada para leitura online.');return}
- if(book==='Vidas Secas'){showFallback('Prévia do acervo:');return}
- const query=book+' '+works[book];
- const searchUrl='https://pt.wikisource.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(query)+'&srnamespace=0&srlimit=8&format=json&origin=*';
+ const work=works[book];
+ if(!work){showFallback('Esta obra ainda não está disponível para leitura nesta demonstração.');return}
  try{
-   const response=await fetch(searchUrl,{headers:{Accept:'application/json'}});
-   if(!response.ok)throw new Error('Fonte indisponível');
-   const data=await response.json(),results=data.query?.search||[];
-   const wanted=normalize(book);
-   const exact=results.find(item=>normalize(item.title)===wanted);
-   const candidate=exact||results.find(item=>normalize(item.title).includes(wanted)||wanted.includes(normalize(item.title)));
-   if(!candidate)throw new Error('Obra não encontrada');
-   const pageUrl='https://pt.wikisource.org/w/api.php?action=query&prop=extracts&explaintext=1&exsectionformat=plain&redirects=1&titles='+encodeURIComponent(candidate.title)+'&format=json&origin=*';
-   const pageResponse=await fetch(pageUrl,{headers:{Accept:'application/json'}});
-   if(!pageResponse.ok)throw new Error('Texto indisponível');
-   const pageData=await pageResponse.json(),page=Object.values(pageData.query?.pages||{})[0],extract=page?.extract?.trim()||'';
-   if(!extract||page?.missing!==undefined)throw new Error('Texto não encontrado');
-   textEl.textContent=extract;
-   sourceEl.href='https://pt.wikisource.org/wiki/'+encodeURIComponent(candidate.title.replaceAll(' ','_'));
-   sourceEl.textContent='Fonte: Wikisource ↗';sourceEl.hidden=false;
-   statusEl.textContent='Texto carregado do Wikisource. A leitura abre nesta página.';
+   const response=await fetch(encodeURIComponent(work.file),{headers:{Accept:'text/html'}});
+   if(!response.ok)throw new Error('Arquivo local indisponível');
+   const payload=await response.text();
+   let content;
+   if(work.compressed){
+     const binary=atob(payload.trim()),bytes=Uint8Array.from(binary,char=>char.charCodeAt(0));
+     content=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+   }else{
+     const doc=new DOMParser().parseFromString(payload,'text/html');
+     doc.querySelectorAll('#pg-header,#pg-footer,script,style,nav').forEach(node=>node.remove());
+     content=[...doc.body.querySelectorAll('h1,h2,h3,h4,h5,h6,p,blockquote,li')]
+       .map(node=>node.textContent.replace(/\s+/g,' ').trim()).filter(Boolean).join('\n\n');
+   }
+   if(!content)throw new Error('Arquivo sem conteúdo');
+   textEl.textContent=content;
+   statusEl.textContent='Leitura carregada do arquivo local da demonstração.';
  }catch(error){
-   showFallback('A fonte de leitura não respondeu agora. Você pode abrir a busca da obra no link abaixo.');
+   showFallback('Não foi possível carregar o texto local desta obra.');
  }
 }
 load();
