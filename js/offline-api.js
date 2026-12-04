@@ -2,10 +2,7 @@
   const books = [
     {id:1,titulo:'Dom Casmurro',autor:'Machado de Assis',categoria:'Literatura',total_exemplares:3,disponiveis:2},
     {id:2,titulo:'O Cortiço',autor:'Aluísio Azevedo',categoria:'Literatura',total_exemplares:2,disponiveis:1},
-    {id:3,titulo:'Fundamentos de Matemática Elementar',autor:'Gelson Iezzi',categoria:'Didático',total_exemplares:4,disponiveis:4},
-    {id:4,titulo:'Vidas Secas',autor:'Graciliano Ramos',categoria:'Paradidático',total_exemplares:3,disponiveis:2},
-    {id:5,titulo:'Turma da Mônica: Grandes Aventuras',autor:'Mauricio de Sousa',categoria:'Quadrinhos',total_exemplares:2,disponiveis:2},
-    {id:6,titulo:'Dicionário Escolar da Língua Portuguesa',autor:'Vários Autores',categoria:'Referência',total_exemplares:2,disponiveis:2}
+    {id:3,titulo:'Vidas Secas',autor:'Graciliano Ramos',categoria:'Paradidático',total_exemplares:3,disponiveis:2}
   ];
   const localDate = offset => { const d = new Date(); d.setDate(d.getDate()+offset); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
   let loans = [
