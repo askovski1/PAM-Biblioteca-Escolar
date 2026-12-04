@@ -22,8 +22,8 @@
     if(!match)return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    location.href=`leituras/index.html?obra=${encodeURIComponent(match)}`;
+    location.href=`leituras/index.html?obra=${encodeURIComponent(match)}&ui=20261204-reader`;
   },true);
 })();
 
-
+
